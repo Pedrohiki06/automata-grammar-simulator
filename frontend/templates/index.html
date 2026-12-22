@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutomataLab — SIN 141</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-symbol">∑</span>
+        <div>
+          <div class="logo-title">AutomataLab</div>
+          <div class="logo-sub">SIN 141 — Teoria da Computação · UFV</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="conversoes">Conversões</button>
+        <button class="nav-btn" data-tab="simulate">Simular</button>
+        <button class="nav-btn" data-tab="pipeline">Pipeline</button>
+      </nav>
+    </div>
+  </header>
+
+
+  <main class="main">
+
+    <!-- ───── TAB: CONVERSÕES ───── -->
+    <section class="tab" id="tab-conversoes">
+      <h2 class="section-title">Conversões <span>de Autômatos</span></h2>
+      <p class="section-desc">Selecione a conversão desejada e preencha os campos abaixo.</p>
+      <div class="conv-selector">
+        <div class="conv-row-label">Criar Autômato</div>
+        <div class="conv-row">
+          <button class="conv-btn active" data-conv="nfa-to-dfa">AFN → AFD</button>
+          <button class="conv-btn" data-conv="gr-to-nfa">GR → AFN</button>
+          <button class="conv-btn" data-conv="gr-to-afd">GR → AFD</button>
+        </div>
+        <div class="conv-row-label" style="margin-top:.9rem">Outras Conversões</div>
+        <div class="conv-row">
+          <button class="conv-btn" data-conv="afd-to-gr">AFD → GR</button>
+          <button class="conv-btn" data-conv="afn-to-gr">AFN → GR</button>
+          <button class="conv-btn conv-btn-alt" data-conv="minimize">Minimizar AFD</button>
+        </div>
+      </div>
+
+      <!-- ── Painel: AFN → AFD ── -->
+      <div class="conv-panel active" id="panel-nfa-to-dfa">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Entrada — AFN</h3>
+            <label>Estados <span class="hint">(separados por vírgula)</span></label>
+            <input id="nfa-states" type="text" placeholder="q0, q1, q2" />
+            <label>Alfabeto</label>
+            <input id="nfa-alphabet" type="text" placeholder="a, b" />
+            <label>Estado Inicial</label>
+            <input id="nfa-initial" type="text" placeholder="q0" />
+            <label>Estados de Aceitação</label>
+            <input id="nfa-accept" type="text" placeholder="q2" />
+            <label>Transições <span class="hint">(estado,símbolo=destinos | estado,=dest para ε)</span></label>
+            <textarea id="nfa-transitions" rows="6" placeholder="q0,a=q0,q1&#10;q0,b=q0&#10;q1,b=q2&#10;q0,=q1"></textarea>
+            <div class="btn-row">
+              <button class="btn-primary" onclick="convertNFAtoDFA()">Converter → AFD</button>
+              <button class="btn-secondary" onclick="loadNFAExample()">Carregar Exemplo</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Resultado — AFD</h3>
+            <div id="nfa-result" class="result-box"><span class="placeholder-text">O AFD gerado aparecerá aqui...</span></div>
+            <div id="nfa-table-wrap"></div>
+            <div id="nfa-diagram" class="automata-visual hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Painel: GR → AFN ── -->
+      <div class="conv-panel hidden" id="panel-gr-to-nfa">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Gramática Regular → AFN</h3>
+            <label>Variáveis (não-terminais)</label>
+            <input id="gr-vars" type="text" placeholder="S, A, B" />
+            <label>Terminais</label>
+            <input id="gr-terminals" type="text" placeholder="a, b" />
+            <label>Símbolo Inicial</label>
+            <input id="gr-start" type="text" placeholder="S" />
+            <label>Produções <span class="hint">(A=aB, A=a, A=ε — uma por linha)</span></label>
+            <textarea id="gr-productions" rows="6" placeholder="S=aA&#10;S=b&#10;A=bS&#10;A=ε"></textarea>
+            <div class="btn-row">
+              <button class="btn-primary" onclick="grToNFA()">Converter → AFN</button>
+              <button class="btn-secondary" onclick="loadGRExample()">Carregar Exemplo</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>AFN Resultante</h3>
+            <div id="gr-result" class="result-box"><span class="placeholder-text">O AFN gerado aparecerá aqui...</span></div>
+            <div id="gr-nfa-diagram" class="automata-visual hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Painel: GR → AFD ── -->
+      <div class="conv-panel hidden" id="panel-gr-to-afd">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Gramática Regular → AFD</h3>
+            <label>Variáveis (não-terminais)</label>
+            <input id="gr2-vars" type="text" placeholder="S, A, B" />
+            <label>Terminais</label>
+            <input id="gr2-terminals" type="text" placeholder="a, b" />
+            <label>Símbolo Inicial</label>
+            <input id="gr2-start" type="text" placeholder="S" />
+            <label>Produções <span class="hint">(A=aB, A=a, A=ε — uma por linha)</span></label>
+            <textarea id="gr2-productions" rows="6" placeholder="S=aA&#10;S=b&#10;A=bS&#10;A=ε"></textarea>
+            <div class="btn-row">
+              <button class="btn-primary" onclick="grToAFD()">Converter → AFD</button>
+              <button class="btn-secondary" onclick="loadGR2Example()">Carregar Exemplo</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>AFD Resultante</h3>
+            <div id="gr2-result" class="result-box"><span class="placeholder-text">O AFD gerado aparecerá aqui...</span></div>
+            <div id="gr2-table-wrap"></div>
+            <div id="gr2-diagram" class="automata-visual hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Painel: AFD → GR ── -->
+      <div class="conv-panel hidden" id="panel-afd-to-gr">
+        <div class="grid-2">
+          <div class="card">
+            <h3>AFD → Gramática Regular</h3>
+            <label>Estados</label>
+            <input id="dfa-gr-states" type="text" placeholder="q0, q1, q2" />
+            <label>Alfabeto</label>
+            <input id="dfa-gr-alphabet" type="text" placeholder="a, b" />
+            <label>Estado Inicial</label>
+            <input id="dfa-gr-initial" type="text" placeholder="q0" />
+            <label>Estados de Aceitação</label>
+            <input id="dfa-gr-accept" type="text" placeholder="q2" />
+            <label>Transições</label>
+            <textarea id="dfa-gr-transitions" rows="5" placeholder="q0,a=q1&#10;q1,b=q2&#10;q2,a=q2"></textarea>
+            <div class="btn-row">
+              <button class="btn-primary" onclick="dfaToGR()">Converter → GR</button>
+              <button class="btn-secondary" onclick="loadDFAGRExample()">Carregar Exemplo</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Gramática Regular Resultante</h3>
+            <div id="dfa-gr-result" class="result-box"><span class="placeholder-text">A gramática aparecerá aqui...</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Painel: AFN → GR ── -->
+      <div class="conv-panel hidden" id="panel-afn-to-gr">
+        <div class="grid-2">
+          <div class="card">
+            <h3>AFN → Gramática Regular</h3>
+            <p class="card-desc">Converte via AFN → AFD → GR internamente.</p>
+            <label>Estados</label>
+            <input id="nfa-gr-states" type="text" placeholder="q0, q1, q2" />
+            <label>Alfabeto</label>
+            <input id="nfa-gr-alphabet" type="text" placeholder="a, b" />
+            <label>Estado Inicial</label>
+            <input id="nfa-gr-initial" type="text" placeholder="q0" />
+            <label>Estados de Aceitação</label>
+            <input id="nfa-gr-accept" type="text" placeholder="q2" />
+            <label>Transições <span class="hint">(estado,símbolo=destinos)</span></label>
+            <textarea id="nfa-gr-transitions" rows="5" placeholder="q0,a=q0,q1&#10;q0,b=q0&#10;q1,b=q2"></textarea>
+            <div class="btn-row">
+              <button class="btn-primary" onclick="nfaToGR()">Converter → GR</button>
+              <button class="btn-secondary" onclick="loadNFAGRExample()">Carregar Exemplo</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Gramática Regular Resultante</h3>
+            <div id="nfa-gr-result" class="result-box"><span class="placeholder-text">A gramática aparecerá aqui...</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Painel: Minimizar AFD ── -->
+      <div class="conv-panel hidden" id="panel-minimize">
+        <div class="grid-2">
+          <div class="card">
+            <h3>AFD para Minimizar</h3>
+            <label>Estados</label>
+            <input id="min-states" type="text" placeholder="q0, q1, q2, q3" />
+            <label>Alfabeto</label>
+            <input id="min-alphabet" type="text" placeholder="a, b" />
+            <label>Estado Inicial</label>
+            <input id="min-initial" type="text" placeholder="q0" />
+            <label>Estados de Aceitação</label>
+            <input id="min-accept" type="text" placeholder="q3" />
+            <label>Transições</label>
+            <textarea id="min-transitions" rows="6" placeholder="q0,a=q1&#10;q0,b=q2&#10;q1,a=q3&#10;q1,b=q2&#10;q2,a=q1&#10;q2,b=q3&#10;q3,a=q3&#10;q3,b=q3"></textarea>
+            <div class="btn-row">
+              <button class="btn-primary" onclick="minimizeDFA()">Minimizar AFD</button>
+              <button class="btn-secondary" onclick="loadMinExample()">Carregar Exemplo</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>AFD Minimizado</h3>
+            <div id="min-result" class="result-box"><span class="placeholder-text">O AFD minimizado aparecerá aqui...</span></div>
+            <div id="min-table-wrap"></div>
+            <div id="min-diagram" class="automata-visual hidden"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── TAB: Simular ───── -->
+    <section class="tab" id="tab-simulate">
+      <h2 class="section-title">Simulação de <span>Palavras</span></h2>
+      <p class="section-desc">Defina um AFD e teste palavras para verificar aceitação.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Definir AFD</h3>
+          <label>Estados</label>
+          <input id="sim-states" type="text" placeholder="q0, q1, q2" />
+          <label>Alfabeto</label>
+          <input id="sim-alphabet" type="text" placeholder="a, b" />
+          <label>Estado Inicial</label>
+          <input id="sim-initial" type="text" placeholder="q0" />
+          <label>Estados de Aceitação</label>
+          <input id="sim-accept" type="text" placeholder="q2" />
+          <label>Transições <span class="hint">(estado,símbolo=destino)</span></label>
+          <textarea id="sim-transitions" rows="5" placeholder="q0,a=q1&#10;q1,b=q2&#10;q2,a=q2"></textarea>
+          <label>Palavra para simular</label>
+          <div class="word-row">
+            <input id="sim-word" type="text" placeholder="abb" />
+            <button class="btn-primary" onclick="simulateWord()">▶ Simular</button>
+          </div>
+          <button class="btn-secondary" style="margin-top:8px" onclick="loadSimExample()">Carregar Exemplo</button>
+        </div>
+        <div class="card">
+          <h3>Resultado da Simulação</h3>
+          <div id="sim-result" class="result-box"><span class="placeholder-text">Execute a simulação para ver o resultado...</span></div>
+          <div id="sim-path" class="path-display"></div>
+          <div id="sim-diagram" class="automata-visual hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── TAB: Pipeline ───── -->
+    <section class="tab" id="tab-pipeline">
+      <h2 class="section-title">Pipeline <span>Completo</span></h2>
+      <p class="section-desc">Execute o fluxo completo: AFN → AFD → Minimização → Gramática Regular.</p>
+      <div class="card card-wide">
+        <h3>Entrada — AFN</h3>
+        <div class="grid-3">
+          <div>
+            <label>Estados</label>
+            <input id="pipe-states" type="text" placeholder="q0, q1, q2" />
+          </div>
+          <div>
+            <label>Alfabeto</label>
+            <input id="pipe-alphabet" type="text" placeholder="a, b" />
+          </div>
+          <div>
+            <label>Estado Inicial</label>
+            <input id="pipe-initial" type="text" placeholder="q0" />
+          </div>
+        </div>
+        <label>Estados de Aceitação</label>
+        <input id="pipe-accept" type="text" placeholder="q2" />
+        <label>Transições</label>
+        <textarea id="pipe-transitions" rows="5" placeholder="q0,a=q0,q1&#10;q0,b=q0&#10;q1,b=q2"></textarea>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="runPipeline()">▶ Executar Pipeline Completo</button>
+          <button class="btn-secondary" onclick="loadPipelineExample()">Carregar Exemplo</button>
+        </div>
+      </div>
+      <div id="pipeline-steps" class="pipeline-steps hidden">
+        <div class="pipe-step">
+          <div class="pipe-label">① AFN Original</div>
+          <div id="pipe-nfa" class="result-box small"></div>
+          <div id="pipe-nfa-diagram" class="automata-visual hidden"></div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-label">② AFD Convertido</div>
+          <div id="pipe-dfa" class="result-box small"></div>
+          <div id="pipe-dfa-diagram" class="automata-visual hidden"></div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-label">③ AFD Minimizado</div>
+          <div id="pipe-min" class="result-box small"></div>
+          <div id="pipe-min-diagram" class="automata-visual hidden"></div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-label">④ Gramática Regular</div>
+          <div id="pipe-gr" class="result-box small"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>SIN 141 — Introdução à Teoria da Computação &nbsp;|&nbsp; UFV 2026-1</span>
+  </footer>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
